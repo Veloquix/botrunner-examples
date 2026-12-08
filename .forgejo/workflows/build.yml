@@ -1,0 +1,83 @@
+# Compiles every example against the newest published BotRunner SDK, so a change to an example or
+# to the SDK that breaks one is caught here. Nothing is published: the examples are source to read
+# and copy.
+#
+# Runs on the public-runner image, which carries all five toolchains. The SDK packages are public,
+# so no secret is needed.
+
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - trunk
+      - 'feature/**'
+      - 'bugfix/**'
+  pull_request:
+
+env:
+  PACKAGES_URL: https://code.veloquix.com/api/packages/Veloquix
+
+jobs:
+  csharp:
+    runs-on: public-runner
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: csharp
+        run: |
+          set -euo pipefail
+          dotnet restore --source https://api.nuget.org/v3/index.json --source "$PACKAGES_URL/nuget/index.json"
+          dotnet build -c Release --no-restore
+
+  npm:
+    runs-on: public-runner
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: npm
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run build
+
+  python:
+    runs-on: public-runner
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: python
+        env:
+          BOTRUNNER_ACCOUNT_ID: "1"
+          BOTRUNNER_APPLICATION_ID: "1"
+        run: |
+          set -euo pipefail
+          python -m venv .venv
+          .venv/bin/pip install --quiet -r requirements.txt
+          # Importing the module builds the bot and the app, which is as far as a check can go
+          # without a call.
+          .venv/bin/python -c "import favorites"
+
+  go:
+    runs-on: public-runner
+    env:
+      GOPROXY: https://code.veloquix.com/api/packages/Veloquix/go,https://proxy.golang.org,direct
+      GONOSUMDB: code.veloquix.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: go
+        run: |
+          set -euo pipefail
+          go get code.veloquix.com/veloquix/botrunner-sdk/go@latest
+          go vet ./...
+          go build ./...
+
+  java:
+    runs-on: public-runner
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: java
+        run: mvn -B -ntp compile

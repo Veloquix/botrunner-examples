@@ -1,0 +1,26 @@
+{
+  "name": "botrunner-example-favorites",
+  "version": "1.0.0",
+  "description": "A BotRunner sample bot: asks the caller's name, favorite color and favorite animal.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@veloquix/botrunner": "latest",
+    "@veloquix/botrunner-express": "latest",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
+  }
+}

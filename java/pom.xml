@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.veloquix.examples</groupId>
+  <artifactId>favorites</artifactId>
+  <version>1.0.0</version>
+  <name>BotRunner example: favorites</name>
+  <description>A BotRunner sample bot: asks the caller's name, favorite color and favorite animal.</description>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <botrunner.version>[2026,)</botrunner.version>
+  </properties>
+
+  <repositories>
+    <repository>
+      <id>veloquix</id>
+      <url>https://code.veloquix.com/api/packages/Veloquix/maven</url>
+    </repository>
+  </repositories>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.veloquix</groupId>
+      <artifactId>botrunner</artifactId>
+      <version>${botrunner.version}</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <configuration>
+          <mainClass>com.veloquix.examples.favorites.Favorites</mainClass>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
