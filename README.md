@@ -1,21 +1,12 @@
 # BotRunner examples
 
-Sample bots for the Veloquix BotRunner platform, one per language, built on the
+This repo contains example bots on how to handle incoming messages from BotRunner in your service. All of these repos utilize the public
 [BotRunner SDK](https://code.veloquix.com/Veloquix/botrunner-sdk).
 
 ## Favorites
 
-Every folder holds the same small phone bot, written the way that language would write it:
+Behold, the Favorites bot! It will ask you silly questions about your favorite color and animal, demonstrating how to use the BotRunner SDK. We provide examples in a few different languages:
 
-1. The caller is greeted and asked for their name.
-2. A language model takes over and chats with them until it knows their favorite color and their
-   favorite animal.
-3. The bot reads the name, color and animal back, says goodbye, and hangs up.
-
-It shows the three things most bots are made of: a scripted question (`Ask`), a stretch of
-conversation handed to a language model (`LlmChat` with an expected outcome), and state kept
-between turns (`Variables`). If the caller cannot be understood three times, or the model cannot
-get an answer, the bot apologizes and ends the call.
 
 | Language   | Folder              | Web server            |
 |------------|---------------------|-----------------------|
@@ -24,6 +15,9 @@ get an answer, the bot apologizes and ends the call.
 | Python     | [`python/`](python) | FastAPI               |
 | Go         | [`go/`](go)         | `net/http`            |
 | Java       | [`java/`](java)     | the JDK's HTTP server |
+
+If the caller cannot be understood three times, or the model cannot
+get an answer, the bot apologizes and ends the call.
 
 ## Running one
 
