@@ -66,6 +66,22 @@ cd java
 mvn compile exec:java
 ```
 
+## A built starter bot
+
+Every trunk build in which all five examples compile is cut as a
+[release](https://code.veloquix.com/Veloquix/botrunner-examples/releases). Each release carries the
+C# bot already built, as `favorites-csharp-<version>.tar.gz` and as a `.zip`, for when you want a
+bot answering before you have a toolchain. It needs the ASP.NET Core 10 runtime and nothing else:
+
+```sh
+mkdir favorites && tar -xzf favorites-csharp-<version>.tar.gz -C favorites && cd favorites
+BOTRUNNER_ACCOUNT_ID=… BOTRUNNER_APPLICATION_ID=… ASPNETCORE_URLS=http://+:8080 dotnet Favorites.dll
+```
+
+The `VERSION` file inside names the build, the commit it came from and the SDK it carries. Both
+archives are signed with the Veloquix release key; the SDK's README explains
+[how to verify a download](https://code.veloquix.com/Veloquix/botrunner-sdk#verifying-a-download).
+
 ## License
 
 [MIT](LICENSE)

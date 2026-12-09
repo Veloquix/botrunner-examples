@@ -1,9 +1,16 @@
 # Compiles every example against the newest published BotRunner SDK, so a change to an example or
-# to the SDK that breaks one is caught here. Nothing is published: the examples are source to read
-# and copy.
+# to the SDK that breaks one is caught here.
 #
-# Runs on the public-runner image, which carries all five toolchains. The SDK packages are public,
-# so no secret is needed.
+# The examples are source to read and copy, and no package is published. A trunk build in which
+# all five compile is also cut as a release (scripts/release.sh): a tag, a page under Releases, and
+# the C# bot attached to it as a signed build that is ready to run, as a tarball and as a zip, for
+# anyone who wants a starter bot without a toolchain.
+#
+# Pull requests need no secret, because the SDK packages are public. Trunk builds use:
+#   SDK_SIGNING_KEY         ASCII-armored GPG private key that signs releases
+#   SDK_SIGNING_PASSPHRASE  its passphrase (omit for a key without one)
+#
+# Runs on the public-runner image, which carries all five toolchains.
 
 name: build
 
@@ -20,16 +27,74 @@ env:
   PACKAGES_URL: https://code.veloquix.com/api/packages/Veloquix
 
 jobs:
-  csharp:
+  version:
     runs-on: public-runner
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      nuget: ${{ steps.version.outputs.nuget }}
+      release: ${{ steps.version.outputs.release }}
     steps:
       - uses: actions/checkout@v4
+      - id: version
+        env:
+          RELEASE_BRANCH: trunk
+        run: .forgejo/scripts/version.sh
+
+  csharp:
+    needs: version
+    runs-on: public-runner
+    env:
+      VERSION: ${{ needs.version.outputs.nuget }}
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Build
         working-directory: csharp
         run: |
           set -euo pipefail
           dotnet restore --source https://api.nuget.org/v3/index.json --source "$PACKAGES_URL/nuget/index.json"
-          dotnet build -c Release --no-restore
+          dotnet build -c Release --no-restore -p:Version="$VERSION" -p:UseAppHost=false
+
+      # The bot as it would be deployed: the publish output, flat, with a VERSION file that says
+      # which build it is and which SDK it carries. It is built without a native launcher, so the
+      # same files run wherever the ASP.NET Core runtime is installed (`dotnet Favorites.dll`), and
+      # they are archived twice: a tarball, and a zip for anyone on Windows.
+      - name: Publish
+        working-directory: csharp
+        run: |
+          set -euo pipefail
+          publish="$GITHUB_WORKSPACE/publish"
+          dotnet publish -c Release --no-build -p:Version="$VERSION" -p:UseAppHost=false -o "$publish"
+          test -f "$publish/Favorites.dll"
+          sdk="$(jq -r '.libraries | keys[] | select(startswith("Veloquix.BotRunner/")) | split("/")[1]' "$publish/Favorites.deps.json")"
+          test -n "$sdk"
+          cat > "$publish/VERSION" <<EOF
+          SERVICE=favorites-csharp
+          TAG=${VERSION}
+          VERSION=${VERSION}
+          BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          ENTRYPOINT=Favorites.dll
+          REPOSITORY=${GITHUB_REPOSITORY}
+          GIT_SHA=${GITHUB_SHA}
+          BOTRUNNER_SDK=${sdk}
+          EOF
+          cat "$publish/VERSION"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          tar --owner=0 --group=0 --numeric-owner -czf "$GITHUB_WORKSPACE/out/favorites-csharp-$VERSION.tar.gz" -C "$publish" .
+          (cd "$publish" && zip -q -r -X "$GITHUB_WORKSPACE/out/favorites-csharp-$VERSION.zip" .)
+
+      - name: Sign and checksum
+        env:
+          SDK_SIGNING_KEY: ${{ secrets.SDK_SIGNING_KEY }}
+          SDK_SIGNING_PASSPHRASE: ${{ secrets.SDK_SIGNING_PASSPHRASE }}
+          REQUIRE_SIGNATURE: ${{ needs.version.outputs.release }}
+        run: .forgejo/scripts/sign.sh out
+
+      - uses: forgejo/upload-artifact@v4
+        with:
+          name: favorites-csharp-${{ needs.version.outputs.version }}
+          path: out
+          if-no-files-found: error
 
   npm:
     runs-on: public-runner
@@ -81,3 +146,33 @@ jobs:
       - name: Build
         working-directory: java
         run: mvn -B -ntp compile
+
+  # Once all five examples compile, a trunk build is cut as a release: a tag, a page under Releases
+  # with the source of every example, and the built C# bot attached for downloading by hand.
+  # Branch builds stop at compiling. The release is made with the job's own token, which may write
+  # to this repository and nothing else, so no secret is spent on it.
+  release:
+    needs: [version, csharp, npm, python, go, java]
+    if: needs.version.outputs.release == 'true'
+    runs-on: public-runner
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: forgejo/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Cut the release
+        env:
+          RELEASE_TOKEN: ${{ github.token }}
+          SDK_SIGNING_KEY: ${{ secrets.SDK_SIGNING_KEY }}
+          SDK_SIGNING_PASSPHRASE: ${{ secrets.SDK_SIGNING_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          sdk="$(tar -xzOf artifacts/*/favorites-csharp-"$VERSION".tar.gz ./VERSION | sed -n 's/^BOTRUNNER_SDK=//p')"
+          test -n "$sdk"
+          notes="$(mktemp)"
+          sed -e "s/{version}/$VERSION/g" -e "s/{sdk}/$sdk/g" .forgejo/release-notes.md > "$notes"
+          .forgejo/scripts/release.sh artifacts "v$VERSION" "$VERSION" "$notes"
