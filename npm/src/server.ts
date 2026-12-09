@@ -24,8 +24,9 @@ function favorites(conversation: Conversation): void {
 
     case "StringAnswerReceived":
       if (event.questionName === "ask-name") {
-        conversation.variables.set("name", event.value);
-        askFavorites(conversation, event.value);
+        const name = event.value ?? "";
+        conversation.variables.set("name", name);
+        askFavorites(conversation, name);
       }
       break;
 
