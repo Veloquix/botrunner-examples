@@ -1,0 +1,5 @@
+--extra-index-url https://code.veloquix.com/api/packages/Veloquix/pypi/simple/
+veloquix-botrunner
+veloquix-chatbot-relay
+fastapi>=0.115
+uvicorn>=0.30

@@ -1,0 +1,27 @@
+{
+  "name": "botrunner-example-relay-chat",
+  "version": "1.0.0",
+  "description": "A BotRunner sample bot for a relayed web chat: the site signs people in, and the bot knows who it is talking to.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@veloquix/botrunner": "latest",
+    "@veloquix/botrunner-express": "latest",
+    "@veloquix/chatbot-relay": "latest",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
+  }
+}

@@ -61,6 +61,8 @@ Set these additional variables on the server.
 | `VELOQUIX_CLIENT_ID` | Your BotRunner application's client ID |
 | `VELOQUIX_CLIENT_SECRET` | Your BotRunner application's client secret |
 
+In the portal, select the Relay channel in your application's Channels list to see its channel ID and endpoint. The client ID and secret are shown when the application is created, and the application's Client secret card issues a new secret.
+
 Open the running site's home page, for example `http://localhost:8080/`, and choose Ada Lovelace or Grace Hopper. The demo uses sample users and a passwordless demo sign-in. The browser needs network access to the Veloquix WebSocket. BotRunner needs access to your HTTPS webhook.
 
 ## Run the prebuilt Favorites bot

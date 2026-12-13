@@ -1,10 +1,12 @@
 # Compiles every example against the newest published BotRunner SDK, so a change to an example or
 # to the SDK that breaks one is caught here.
 #
+# Each language folder holds two examples, basic/ and relay-chat/, and every job builds both.
+#
 # The examples are source to read and copy, and no package is published. A trunk build in which
-# all five compile is also cut as a release (scripts/release.sh): a tag, a page under Releases, and
-# the C# bot attached to it as a signed build that is ready to run, as a tarball and as a zip, for
-# anyone who wants a starter bot without a toolchain.
+# they all compile is also cut as a release (scripts/release.sh): a tag, a page under Releases, and
+# the basic C# bot attached to it as a signed build that is ready to run, as a tarball and as a zip,
+# for anyone who wants a starter bot without a toolchain.
 #
 # Pull requests need no secret, because the SDK packages are public. Trunk builds use:
 #   SDK_SIGNING_KEY         ASCII-armored GPG private key that signs releases
@@ -49,18 +51,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build
-        working-directory: csharp
         run: |
           set -euo pipefail
-          dotnet restore --source https://api.nuget.org/v3/index.json --source "$PACKAGES_URL/nuget/index.json"
-          dotnet build -c Release --no-restore -p:Version="$VERSION" -p:UseAppHost=false
+          for example in basic relay-chat; do
+            dotnet restore "csharp/$example" --source https://api.nuget.org/v3/index.json --source "$PACKAGES_URL/nuget/index.json"
+            dotnet build "csharp/$example" -c Release --no-restore -p:Version="$VERSION" -p:UseAppHost=false
+          done
 
-      # The bot as it would be deployed: the publish output, flat, with a VERSION file that says
+      # The basic bot as it would be deployed: the publish output, flat, with a VERSION file that says
       # which build it is and which SDK it carries. It is built without a native launcher, so the
       # same files run wherever the ASP.NET Core runtime is installed (`dotnet Favorites.dll`), and
       # they are archived twice: a tarball, and a zip for anyone on Windows.
       - name: Publish
-        working-directory: csharp
+        working-directory: csharp/basic
         run: |
           set -euo pipefail
           publish="$GITHUB_WORKSPACE/publish"
@@ -101,28 +104,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build
-        working-directory: npm
         run: |
           set -euo pipefail
-          npm install --no-audit --no-fund
-          npm run build
+          for example in basic relay-chat; do
+            (cd "npm/$example" && npm install --no-audit --no-fund && npm run build)
+          done
 
   python:
     runs-on: public-runner
     steps:
       - uses: actions/checkout@v4
+      # Importing a module builds its bot and its app, which is as far as a check can go without a
+      # call. The relay refuses to be built without a channel and credentials, so it gets made-up ones.
       - name: Build
-        working-directory: python
         env:
           BOTRUNNER_ACCOUNT_ID: "1"
           BOTRUNNER_APPLICATION_ID: "1"
+          VELOQUIX_ENDPOINT: https://chat.example.test
+          VELOQUIX_CHANNEL_ID: 00000000-0000-0000-0000-000000000001
+          VELOQUIX_CLIENT_ID: example
+          VELOQUIX_CLIENT_SECRET: example
         run: |
           set -euo pipefail
-          python -m venv .venv
-          .venv/bin/pip install --quiet -r requirements.txt
-          # Importing the module builds the bot and the app, which is as far as a check can go
-          # without a call.
-          .venv/bin/python -c "import favorites"
+          for example in basic:favorites relay-chat:relay_chat; do
+            cd "$GITHUB_WORKSPACE/python/${example%%:*}"
+            python -m venv .venv
+            .venv/bin/pip install --quiet -r requirements.txt
+            .venv/bin/python -c "import ${example##*:}"
+          done
 
   go:
     runs-on: public-runner
@@ -132,10 +141,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build
-        working-directory: go
         run: |
           set -euo pipefail
+          cd "$GITHUB_WORKSPACE/go/basic"
           go get code.veloquix.com/veloquix/botrunner-sdk/go@latest
+          go vet ./...
+          go build ./...
+
+          cd "$GITHUB_WORKSPACE/go/relay-chat"
+          go get code.veloquix.com/veloquix/botrunner-sdk/go@latest code.veloquix.com/veloquix/chatbot/packages/relay/go@latest
           go vet ./...
           go build ./...
 
@@ -144,11 +158,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build
-        working-directory: java
-        run: mvn -B -ntp compile
+        run: |
+          set -euo pipefail
+          for example in basic relay-chat; do
+            mvn -B -ntp -f "java/$example/pom.xml" compile
+          done
 
-  # Once all five examples compile, a trunk build is cut as a release: a tag, a page under Releases
-  # with the source of every example, and the built C# bot attached for downloading by hand.
+  # Once every example compiles, a trunk build is cut as a release: a tag, a page under Releases
+  # with the source of every example, and the built basic C# bot attached for downloading by hand.
   # Branch builds stop at compiling. The release is made with the job's own token, which may write
   # to this repository and nothing else, so no secret is spent on it.
   release:
