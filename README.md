@@ -1,81 +1,32 @@
 # BotRunner examples
 
-This repo contains example bots on how to handle incoming messages from BotRunner in your service. All of these repos utilize the public
-[BotRunner SDK](https://code.veloquix.com/Veloquix/botrunner-sdk).
+Run a bot that answers incoming BotRunner events using the [BotRunner SDK](https://code.veloquix.com/Veloquix/botrunner-sdk).
 
-## Favorites
-
-Behold, the Favorites bot! It will ask you silly questions about your favorite color and animal, demonstrating how to use the BotRunner SDK. We provide examples in a few different languages:
-
-
-| Language   | Folder              | Web server            |
-|------------|---------------------|-----------------------|
-| C#         | [`csharp/`](csharp) | ASP.NET Core          |
-| TypeScript | [`npm/`](npm)       | Express               |
-| Python     | [`python/`](python) | FastAPI               |
-| Go         | [`go/`](go)         | `net/http`            |
-| Java       | [`java/`](java)     | the JDK's HTTP server |
-
-If the caller cannot be understood three times, or the model cannot
-get an answer, the bot apologizes and ends the call.
+| Language | Favorites | Relay chat |
+| --- | --- | --- |
+| C# | [Basic bot](csharp/basic/) | [Signed-in chat](csharp/relay-chat/) |
+| TypeScript | [Basic bot](npm/basic/) | [Signed-in chat](npm/relay-chat/) |
+| Python | [Basic bot](python/basic/) | [Signed-in chat](python/relay-chat/) |
+| Go | [Basic bot](go/basic/) | [Signed-in chat](go/relay-chat/) |
+| Java | [Basic bot](java/basic/) | [Signed-in chat](java/relay-chat/) |
 
 ## Running one
 
-Each bot reads the same settings from the environment and listens for BotRunner on
-`POST /botrunner`:
-
-| Variable                   | Meaning                                   |
-|----------------------------|-------------------------------------------|
-| `BOTRUNNER_ACCOUNT_ID`     | your Veloquix account id                  |
-| `BOTRUNNER_APPLICATION_ID` | the bot's application id                  |
-| `PORT`                     | the port to listen on (default `8080`)    |
-
-Calls that do not come from BotRunner for that account and application are refused, so there is
-nothing useful to send it by hand: expose the port over HTTPS, give Veloquix
-`https://your-host/botrunner` as the bot's webhook, and call the bot's number.
+Start with Favorites, which asks for a name, favorite color, and favorite animal. Set `BOTRUNNER_ACCOUNT_ID` and `BOTRUNNER_APPLICATION_ID` to your Veloquix account ID and your bot's application ID. Run this with Node.js 20 or later.
 
 ```sh
-# C#
-cd csharp
-dotnet nuget add source https://code.veloquix.com/api/packages/Veloquix/nuget/index.json --name veloquix   # once
-ASPNETCORE_URLS=http://+:8080 dotnet run
-
-# TypeScript
-cd npm
-npm install && npm run build && npm start
-
-# Python
-cd python
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python favorites.py
-
-# Go
-cd go
-go env -w GOPROXY=https://code.veloquix.com/api/packages/Veloquix/go,https://proxy.golang.org,direct GONOSUMDB=code.veloquix.com   # once
-go get code.veloquix.com/veloquix/botrunner-sdk/go@latest
-go run .
-
-# Java
-cd java
-mvn compile exec:java
+cd npm/basic
+npm install
+npm run build
+npm start
 ```
 
-## A built starter bot
+The server listens on port 8080 by default. Make `/botrunner` reachable over HTTPS and set `https://your-host/botrunner` as the app's webhook. Connect a channel and start a conversation through it. See [running the examples](Running.md) for the other languages and the prebuilt C# bot.
 
-Every trunk build in which all five examples compile is cut as a
-[release](https://code.veloquix.com/Veloquix/botrunner-examples/releases). Each release carries the
-C# bot already built, as `favorites-csharp-<version>.tar.gz` and as a `.zip`, for when you want a
-bot answering before you have a toolchain. It needs the ASP.NET Core 10 runtime and nothing else:
+## Relay chat
 
-```sh
-mkdir favorites && tar -xzf favorites-csharp-<version>.tar.gz -C favorites && cd favorites
-BOTRUNNER_ACCOUNT_ID=… BOTRUNNER_APPLICATION_ID=… ASPNETCORE_URLS=http://+:8080 dotnet Favorites.dll
-```
+Create a **Relay** chat channel for the same BotRunner app. Run the `relay-chat` example with the account and application IDs above and the [Relay settings](Running.md#relay-settings). Open the demo site, sign in as a sample user, then open the widget and say hello. The bot can answer questions about the user's plan and email using the identity supplied by the server.
 
-The `VERSION` file inside names the build, the commit it came from and the SDK it carries. Both
-archives are signed with the Veloquix release key; the SDK's README explains
-[how to verify a download](https://code.veloquix.com/Veloquix/botrunner-sdk#verifying-a-download).
+The widget calls the demo site's `/chat/sessions` route to open a session, then sends and receives messages over a WebSocket to Veloquix. Use your own site's authentication when adapting the sample. See the [chatbot Relay guide](https://code.veloquix.com/Veloquix/chatbot/src/branch/trunk/Relay.md).
 
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE)
